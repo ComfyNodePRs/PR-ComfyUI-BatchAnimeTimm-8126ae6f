@@ -1,0 +1,3 @@
+# ComfyUI-animetimm is the only runtime dependency
+# This node dynamically imports AnimeTimmNode from the loaded module at runtime,
+# so the upstream package must be installed in custom_nodes/ first.

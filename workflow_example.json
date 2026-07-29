@@ -1,0 +1,60 @@
+{
+  "last_node_id": 2,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "BatchAnimeTimmTagger",
+      "pos": [400, 300],
+      "size": [320, 340],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "summary", "type": "STRING", "links": [1], "slot_index": 0}
+      ],
+      "title": "📁 Batch AnimeTimm Tagger",
+      "properties": {"Node name for S&R": "BatchAnimeTimmTagger"},
+      "widgets_values": [
+        "C:/path/to/your/images",
+        "",
+        0.35,
+        "animetimm/convnextv2_huge.dbv4-full",
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        ".png,.jpg,.jpeg,.webp,.bmp,.gif",
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "ShowText|pysssss",
+      "pos": [800, 300],
+      "size": [400, 200],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "text", "type": "STRING", "link": 1}
+      ],
+      "outputs": [
+        {"name": "STRING", "type": "STRING", "links": null, "slot_index": 0}
+      ],
+      "title": "Summary",
+      "properties": {"Node name for S&R": "ShowText|pysssss"},
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "STRING"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

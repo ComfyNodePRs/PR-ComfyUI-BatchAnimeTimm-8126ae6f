@@ -1,0 +1,15 @@
+[project]
+name = "comfyui-batchanimetimm"
+description = "Batch tag all images in a folder using AnimeTimmNode, save .txt per image. Requires ComfyUI-animetimm."
+version = "1.0.0"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm"
+
+# Used by Comfy Registry https://comfyregistry.org
+[tool.comfy]
+PublisherId = "zzczzcx1"
+DisplayName = "ComfyUI-BatchAnimeTimm"
+Icon = ""
