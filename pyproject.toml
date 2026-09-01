@@ -1,15 +1,20 @@
 [project]
-name = "comfyui-batchanimetimm"
-description = "Batch tag all images in a folder using AnimeTimmNode, save .txt per image. Requires ComfyUI-animetimm."
+name = "batch-anime-timm"
+description = "Batch-tag a folder of anime images with AnimeTimm and save matching UTF-8 caption files."
 version = "1.0.0"
 license = {file = "LICENSE"}
+requires-python = ">=3.9"
 dependencies = []
+classifiers = [
+    "Operating System :: OS Independent",
+]
 
 [project.urls]
 Repository = "https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm"
+Documentation = "https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm#readme"
+"Bug Tracker" = "https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm/issues"
 
 # Used by Comfy Registry https://comfyregistry.org
 [tool.comfy]
 PublisherId = "zzczzcx1"
 DisplayName = "ComfyUI-BatchAnimeTimm"
-Icon = ""

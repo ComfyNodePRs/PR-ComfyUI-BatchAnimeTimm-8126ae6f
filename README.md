@@ -2,80 +2,99 @@
 
 [中文说明](README_zh.md)
 
-A ComfyUI custom node that **batch-tags all images in a folder** using [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) and saves the results as per-image `.txt` files.
+A focused ComfyUI output node that tags every image in a folder with
+[ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) and writes
+one matching UTF-8 `.txt` caption file per image.
 
-> **Requires [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) to be installed first.** This node is a companion extension that reuses the model loading and inference logic from `AnimeTimmNode`.
+> **Required companion node:** install ComfyUI-animetimm before using this
+> extension. BatchAnimeTimm reuses its model loader and inference code; it does
+> not download or bundle a second copy of AnimeTimm.
 
-## Features
+## Why use it?
 
-- 📁 **Folder batch processing** — point at a directory, tag every image inside
-- 📝 **Per-image `.txt` output** — each `image.png` → `image.txt`, same name
-- ♻️ **Model reuse** — loads the model once via AnimeTimmNode, reuses for all images
-- ⏭️ **Skip existing** — optionally skip images that already have a `.txt` file (resume support)
-- 🎛️ **Full parameter control** — threshold, model selection, tag categories, underscore replacement
+- Process a dataset folder with one node and one queue operation
+- Write `image.png` to `image.txt` with deterministic filename matching
+- Load the selected AnimeTimm model once and reuse it for the entire run
+- Resume interrupted jobs by enabling `skip_existing`
+- Control threshold, tag categories, model, and underscore formatting
+- Stop safely through ComfyUI's cancel button
+- Reject filename collisions instead of silently overwriting captions
+- Use atomic writes so an interrupted save cannot leave a partial caption
 
 ## Installation
 
-### Prerequisites
+### ComfyUI Manager / Registry
 
-Install [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) first — this node depends on it.
-
-### Recommended
-
-- Install via [ComfyUI-Manager](https://github.com/ltdrdata/ComfyUI-Manager).
+1. Install **ComfyUI-animetimm**.
+2. Install **ComfyUI-BatchAnimeTimm** (`batch-anime-timm`).
+3. Restart ComfyUI.
 
 ### Manual
 
-- Navigate to `ComfyUI/custom_nodes` in your terminal.
-- Clone the repository:
-  ```bash
-  git clone https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm.git
-  ```
-- Restart ComfyUI.
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/MakkiShizu/ComfyUI-animetimm.git
+git clone https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm.git
+```
+
+Install the upstream requirements using the same Python environment that runs
+ComfyUI, then restart ComfyUI:
+
+```bash
+python -m pip install -r ComfyUI-animetimm/requirements.txt
+```
 
 ## Usage
 
-1. Add the **📁 Batch AnimeTimm Tagger** node to your workflow (search `Batch AnimeTimm` or look under the `AnimeTimm` category)
-2. Set the parameters:
+1. Add **Batch AnimeTimm Tagger** from the `AnimeTimm` category.
+2. Enter the image folder and, optionally, a separate output folder.
+3. Choose the model and tag settings.
+4. Queue the workflow. The node's `summary` output contains the final counts.
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `folder_path` | STRING | *(empty)* | Folder containing images to tag |
-| `output_dir` | STRING | *(empty)* | Where to save `.txt` files. Leave empty = same as `folder_path` |
-| `threshold` | FLOAT | `0.35` | Confidence threshold (lower = more tags) |
-| `model_repo` | Dropdown | `convnextv2_huge` | AnimeTimm model to use |
-| `include_general` | BOOL | `True` | Include general tags |
-| `include_character` | BOOL | `False` | Include character tags |
-| `include_artist` | BOOL | `False` | Include artist tags |
-| `include_rating` | BOOL | `True` | Include rating tags |
-| `replace_underscore` | BOOL | `False` | Replace `_` with space in tags |
-| `use_custom_threshold` | BOOL | `False` | Use custom threshold instead of model default |
-| `file_extensions` | STRING | `.png,.jpg,.jpeg,.webp,.bmp,.gif` | Comma-separated extensions to process |
-| `skip_existing` | BOOL | `False` | Skip images that already have a `.txt` file |
+An importable example is included in
+[`workflow_example.json`](workflow_example.json).
 
-3. Click **Queue Prompt**
-4. The `summary` output shows processing statistics
+| Parameter | Default | Description |
+|---|---|---|
+| `folder_path` | empty | Folder containing source images; only the top level is scanned |
+| `output_dir` | empty | Caption destination; empty means `folder_path` |
+| `threshold` | `0.35` | Minimum confidence threshold |
+| `model_repo` | `animetimm/convnextv2_huge.dbv4-full` | AnimeTimm model |
+| `include_general` | `True` | Include general tags |
+| `include_character` | `False` | Include character tags |
+| `include_artist` | `False` | Include artist tags |
+| `include_rating` | `True` | Include rating tags |
+| `replace_underscore` | `False` | Replace underscores with spaces |
+| `use_custom_threshold` | `False` | Ignore per-tag best thresholds |
+| `file_extensions` | `.png,.jpg,.jpeg,.webp,.bmp,.gif` | Comma-separated extensions |
+| `skip_existing` | `False` | Do not replace an existing destination caption |
 
-## Output Format
+## Output and safety behavior
 
-Each image generates a same-named `.txt` file containing comma-separated tags:
+- Captions are comma-separated tag strings stored as UTF-8.
+- Existing captions are replaced unless `skip_existing` is enabled.
+- Animated GIF input uses its first frame.
+- `cat.jpg` and `cat.png` would both target `cat.txt`; the node detects this
+  before inference and stops with a list of conflicting files.
+- A model load failure stops the job and does not create an empty caption.
+- Corrupt or unreadable images are reported at the end and make the ComfyUI
+  execution fail. Successfully written captions remain available, so the run
+  can be resumed with `skip_existing`.
 
+## Development
+
+Run the regression suite with a Python environment that provides ComfyUI's
+normal `torch`, `numpy`, and Pillow dependencies:
+
+```bash
+python -m unittest discover -s tests -v
 ```
-long_hair, breasts, looking_at_viewer, blush, open_mouth, multiple_girls, ...
-```
-
-## How It Works
-
-The node internally:
-1. Scans `folder_path` for all files matching the given extensions
-2. Loads each image as a ComfyUI IMAGE tensor
-3. Calls the already-loaded `AnimeTimmNode` inference function (model loaded once, reused)
-4. Writes the resulting tags to `output_dir/{basename}.txt`
 
 ## Acknowledgements
 
-- [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) by [MakkiShizu](https://github.com/MakkiShizu) — this node reuses its `AnimeTimmNode` class at runtime
-- Models from [animetimm](https://huggingface.co/animetimm) on HuggingFace
+- [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) by
+  [MakkiShizu](https://github.com/MakkiShizu)
+- AnimeTimm models from [animetimm](https://huggingface.co/animetimm)
 
 ## License
 

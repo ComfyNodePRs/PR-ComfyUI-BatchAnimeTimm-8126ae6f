@@ -2,72 +2,89 @@
 
 [English](README.md)
 
-一个 ComfyUI 自定义节点，**批量给文件夹内所有图片打标签**，使用 [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) 进行推理，并将结果保存为与图片同名的 `.txt` 文件。
+一个专门用于数据集打标的 ComfyUI 输出节点：调用
+[ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm)，批量处理文件夹中的图片，并为每张图片写入同名 UTF-8 `.txt` 标签文件。
 
-> **需要先安装 [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm)。** 本节点是其扩展插件，运行时复用 `AnimeTimmNode` 的模型加载和推理逻辑。
+> **必须先安装配套节点 ComfyUI-animetimm。** 本项目复用它的模型加载和推理逻辑，不会再打包或下载一份重复的 AnimeTimm。
 
-## 功能
+## 功能特点
 
-- 📁 **文件夹批量处理** — 指定一个目录，自动处理其中所有图片
-- 📝 **逐图保存 .txt** — 每个 `image.png` → `image.txt`，文件名完全对应
-- ♻️ **模型复用** — 通过 AnimeTimmNode 加载模型一次，后续所有图片复用
-- ⏭️ **跳过已存在** — 可选跳过已有 `.txt` 的图片（支持中断续跑）
-- 🎛️ **完整参数控制** — 阈值、模型选择、标签类别、下划线替换
+- 一个节点、一次排队即可处理整个数据集目录
+- `image.png` 对应生成 `image.txt`
+- 模型只加载一次，整个批次持续复用
+- `skip_existing` 支持中断续跑
+- 可设置阈值、模型、标签类别和下划线格式
+- 支持 ComfyUI 取消按钮
+- 提前检测同名冲突，避免静默覆盖标签
+- 原子写入，任务中断时不会留下只写了一半的 TXT
 
 ## 安装
 
-### 前置要求
+### ComfyUI Manager / Registry
 
-先安装 [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm)。
-
-### 推荐方式
-
-- 通过 [ComfyUI-Manager](https://github.com/ltdrdata/ComfyUI-Manager) 安装。
+1. 安装 **ComfyUI-animetimm**。
+2. 安装 **ComfyUI-BatchAnimeTimm**（Registry ID：`batch-anime-timm`）。
+3. 重启 ComfyUI。
 
 ### 手动安装
 
-- 在终端中进入 `ComfyUI/custom_nodes` 目录。
-- 克隆仓库：
-  ```bash
-  git clone https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm.git
-  ```
-- 重启 ComfyUI。
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/MakkiShizu/ComfyUI-animetimm.git
+git clone https://github.com/zzczzcx1/ComfyUI-BatchAnimeTimm.git
+```
+
+在 ComfyUI 使用的同一个 Python 环境中安装上游依赖，然后重启：
+
+```bash
+python -m pip install -r ComfyUI-animetimm/requirements.txt
+```
 
 ## 使用方法
 
-1. 在工作流中添加 **📁 Batch AnimeTimm Tagger** 节点（搜索 `Batch AnimeTimm` 或在 `AnimeTimm` 分类下查找）
-2. 设置参数：
+1. 在 `AnimeTimm` 分类中添加 **Batch AnimeTimm Tagger**。
+2. 填写图片目录；如需分开保存，再填写输出目录。
+3. 选择模型和标签参数。
+4. 点击运行；`summary` 输出包含最终统计。
 
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `folder_path` | STRING | *(空)* | 图片所在文件夹路径 |
-| `output_dir` | STRING | *(空)* | txt 保存目录，留空则同 folder_path |
-| `threshold` | FLOAT | `0.35` | 置信度阈值，越低 tag 越多 |
-| `model_repo` | 下拉列表 | `convnextv2_huge` | AnimeTimm 模型 |
-| `include_general` | BOOL | `True` | 通用标签 |
-| `include_character` | BOOL | `False` | 角色标签 |
-| `include_artist` | BOOL | `False` | 画师标签 |
-| `include_rating` | BOOL | `True` | 评级标签 |
-| `replace_underscore` | BOOL | `False` | 下划线替换为空格 |
-| `use_custom_threshold` | BOOL | `False` | 使用自定义阈值 |
-| `file_extensions` | STRING | `.png,.jpg,.jpeg,.webp,.bmp,.gif` | 要处理的扩展名 |
-| `skip_existing` | BOOL | `False` | 跳过已有 txt 的图片 |
+仓库内提供可导入的示例：[`workflow_example.json`](workflow_example.json)。
 
-3. 点击 **Queue Prompt** 运行
-4. `summary` 输出口显示处理统计
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `folder_path` | 空 | 图片目录，只扫描目录顶层 |
+| `output_dir` | 空 | TXT 保存目录；留空表示和图片相同目录 |
+| `threshold` | `0.35` | 最低置信度阈值 |
+| `model_repo` | `animetimm/convnextv2_huge.dbv4-full` | AnimeTimm 模型 |
+| `include_general` | `True` | 通用标签 |
+| `include_character` | `False` | 角色标签 |
+| `include_artist` | `False` | 画师标签 |
+| `include_rating` | `True` | 分级标签 |
+| `replace_underscore` | `False` | 把下划线替换为空格 |
+| `use_custom_threshold` | `False` | 忽略模型提供的逐标签最佳阈值 |
+| `file_extensions` | `.png,.jpg,.jpeg,.webp,.bmp,.gif` | 逗号分隔的扩展名 |
+| `skip_existing` | `False` | 已有目标 TXT 时跳过，不覆盖 |
 
-## 输出格式
+## 输出与安全规则
 
-每张图片生成一个同名 `.txt` 文件，内容为逗号分隔的标签：
+- TXT 使用 UTF-8，内容为逗号分隔标签。
+- 默认会替换已有 TXT；启用 `skip_existing` 后保留已有文件。
+- 动态 GIF 只使用第一帧。
+- `cat.jpg` 与 `cat.png` 都会对应 `cat.txt`。节点会在推理前发现该冲突并停止，同时列出冲突文件。
+- 模型加载失败时任务会立即失败，不会创建空 TXT，也不会把失败统计成成功。
+- 损坏或无法读取的图片会在汇总中列出，并让 ComfyUI 任务显示失败；已经成功写入的文件会保留，可启用 `skip_existing` 后继续。
 
-```
-long_hair, breasts, looking_at_viewer, blush, open_mouth, multiple_girls, ...
+## 开发与测试
+
+使用具备 ComfyUI 常规 `torch`、`numpy`、Pillow 依赖的 Python 环境运行：
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ## 鸣谢
 
-- [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm) by [MakkiShizu](https://github.com/MakkiShizu) — 本节点运行时复用其 `AnimeTimmNode` 类
-- 模型来自 HuggingFace [animetimm](https://huggingface.co/animetimm)
+- [ComfyUI-animetimm](https://github.com/MakkiShizu/ComfyUI-animetimm)，作者 [MakkiShizu](https://github.com/MakkiShizu)
+- [animetimm](https://huggingface.co/animetimm) 模型
 
 ## 许可证
 
